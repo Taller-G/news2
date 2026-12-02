@@ -17,3 +17,7 @@ What: The /ubicacion world-map view renders simplified continent polygons as an 
 ## Jokes migration is idempotent: seed only when table is empty
 
 What: server/db/migrate.js does CREATE TABLE IF NOT EXISTS and inserts the 6 seed jokes only if COUNT(*) is 0 · Why: re-running the migration must never duplicate seeds or touch user-submitted jokes · Where: server/db/migrate.js · Learned: seed guards belong in the migration itself, not in run instructions
+
+## Joke posting is rate-limited per IP in process memory; X-Forwarded-For untrusted by default
+
+What: POST /api/jokes is limited per client IP (default 5 per 10 min, sliding window) by a hand-rolled in-memory limiter keyed on `req.ip`; `trust proxy` stays off unless TRUST_PROXY is set · Why: anonymous posting needed spam protection without accounts, CAPTCHA, new tables or services; trusting X-Forwarded-For by default would let a script forge a new IP per request · Where: server/src/rateLimit.js, server/src/index.js, server/.env.example · Learned: state is per process — running several API instances multiplies the limit, and in dev every request arrives from 127.0.0.1 via Vite's proxy, so the limit is shared locally

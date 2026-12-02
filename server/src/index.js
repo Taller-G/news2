@@ -1,8 +1,11 @@
 import express from 'express';
 import 'dotenv/config';
 import { jokesRouter } from './routes/jokes.js';
+import { trustProxySetting } from './rateLimit.js';
 
 const app = express();
+// Solo con TRUST_PROXY configurado se usa X-Forwarded-For para req.ip (rate limit por IP).
+app.set('trust proxy', trustProxySetting());
 const port = process.env.PORT || 3001;
 
 app.use(express.json({ limit: '10kb' }));
