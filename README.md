@@ -27,10 +27,28 @@ sin `.env` usa los defaults que matchean el docker-compose.
 
 ## API
 
-- `GET /api/jokes` → lista todos los chistes (orden cronológico).
+- `GET /api/jokes` → los 100 chistes más nuevos, en orden cronológico
+  (más viejo primero). Sin rate limit.
 - `POST /api/jokes` → `{ text, author }`. Valida: texto no vacío y ≤ 500
   caracteres, autor no vacío y ≤ 100. Responde `201` con el chiste creado,
-  `400` si la validación falla, `503` si la base no responde.
+  `400` si la validación falla, `429` si se pasó el rate limit, `503` si la
+  base no responde.
+
+### Rate limit de publicación
+
+`POST /api/jokes` acepta hasta **5 chistes por IP cada 10 minutos** (ventana
+deslizante; cuentan todos los intentos, incluso los fallidos). Al pasarse
+responde `429` con `{ error }` en castellano y el header `Retry-After` con los
+segundos que faltan. El estado vive en memoria del proceso (se reinicia con el
+server). Configurable en `server/.env`:
+
+- `JOKE_POST_LIMIT` (default `5`) y `JOKE_POST_WINDOW_SECONDS` (default `600`).
+- `TRUST_PROXY` — por defecto vacío: `X-Forwarded-For` se **ignora** y se usa
+  la IP de la conexión, así nadie puede elegir su IP para esquivar el límite.
+  Configuralo solo detrás de un reverse proxy propio (número de saltos, ej. `1`,
+  o IPs/subredes del proxy). En desarrollo todo llega vía el proxy de Vite
+  desde `127.0.0.1`, así que el límite es compartido por todos los que usen
+  esa máquina.
 
 ## Comportamiento de la página fun-facts
 
